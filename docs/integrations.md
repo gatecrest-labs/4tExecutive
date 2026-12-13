@@ -515,6 +515,62 @@ field above is a scalar.
 See [customizing-dashboard.md](customizing-dashboard.md) for adding a new
 widget/field beyond this initial catalog.
 
+## chkHealth and f5Health feeds
+
+Both apps expose the same contract as `4thealth`/`4tlog`
+(`GET /external/api/executive/summary`, Bearer token), turned on by setting
+`EXECUTIVE_API_TOKEN` (32 characters or more) in that app's `.env`; with it
+unset the route answers `503`. Register each one in Admin with `system`
+set to `chkhealth` or `f5health` and that same token. Both send
+`schema_version: 2`, so the `freshness` map below drives their stale
+badges. Each feed only reads the app's own caches, so a 4tExecutive poll
+never reaches a management server or a BIG-IP.
+
+**`chkhealth`** (Check Point, via chkHealth):
+
+| JSON key                          | Widget                          |
+|-----------------------------------|---------------------------------|
+| `gateway_sic_ok_pct`              | Gateways With SIC Trust %       |
+| `gateways_total`                  | Total Managed Gateways          |
+| `pending_install_count`           | Pending Policy Installs         |
+| `rule_count_total`                | Total Check Point Rules         |
+| `domain_count`                    | Domains Configured              |
+| `version_breakdown`               | Gaia Versions (bar)             |
+| `rule_hygiene.rule_findings_total`| Check Point Rule Findings       |
+| `infra`                           | Infrastructure card (management servers) |
+
+Also sent, not charted: `gateways_communicating`, `gateways_sic_unknown`,
+`sic_problems` and `pending_installs` (name lists, capped at 50).
+`freshness` keys: `gateway_status` (75-minute stale threshold),
+`rule_count` (135 minutes), `rule_hygiene` (48 hours), plus
+`version_breakdown` and `infra`. Check Point Rule Findings is left out of
+the auto-generated layout until a hygiene run has reported.
+
+**`f5health`** (F5 BIG-IP, via f5Health):
+
+| JSON key                          | Widget                          |
+|-----------------------------------|---------------------------------|
+| `device_availability_pct`         | BIG-IP Availability             |
+| `devices_total`                   | Total BIG-IP Devices            |
+| `devices_by_level`                | BIG-IP Health (bar: `ok`/`warn`/`crit`/`unknown`) |
+| `virtuals_down`                   | Virtual Servers Down            |
+| `pool_members_down`               | Pool Members Down               |
+| `certs_expiring`                  | Certificate Expiry (bar: `expired`/`crit`/`warn`/`notice`, labelled from `*_days`) |
+| `advisories.devices_affected`     | Devices With Advisory Matches   |
+| `ha.devices_sync_issue`           | Config Sync Issues              |
+| `version_breakdown`               | TMOS Versions (bar)             |
+
+Also sent, not charted: `devices_reachable`, `virtuals_total`,
+`pools_total`, `pools_down`, `certs_needing_action` (expired plus critical,
+the Certificate Expiry row's metric on the board), the rest of
+`advisories` and `ha`, and `attention` (devices needing a look, with
+reasons). `freshness.poll` is the oldest device poll; widgets go stale
+after 30 minutes.
+
+`version_breakdown` from both apps uses the `{version: {count, eol}}`
+shape; `eol` is always `false` for now, since neither app keeps a
+support-date table.
+
 ## Token scoping (source-side requirement)
 
 The design spec calls for the token a source issues to 4tExecutive to be

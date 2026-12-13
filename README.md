@@ -6,8 +6,9 @@
 </picture>
 
 An executive-facing dashboard that aggregates metrics from an organization's
-existing FortiGate-related tools — `4thealth` / `4thealth-plus` and `4tlog`
-today, `4tAnalyst` planned — into one read-only view, without giving
+existing security tools — `4thealth` / `4thealth-plus` and `4tlog` for
+Fortinet, `chkHealth` for Check Point and `f5Health` for F5 BIG-IP today,
+`4tAnalyst` planned — into one read-only view, without giving
 executives access to the operational tools themselves.
 
 4tExecutive never calls a source system live during a page render. A
