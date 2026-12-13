@@ -48,6 +48,24 @@ WIDGET_DOMAIN: dict[str, str] = {
     "4tlog.faz_health": "logging",
     "4tlog.log_volume_trend": "logging",
     "4tlog.silent_devices": "logging",
+    # chkHealth (Check Point)
+    "chkhealth.gateway_sic_ok": "availability",
+    "chkhealth.gateways_total": "availability",
+    "chkhealth.pending_installs": "availability",
+    "chkhealth.domain_count": "availability",
+    "chkhealth.rule_count_total": "hygiene",
+    "chkhealth.rule_findings": "hygiene",
+    "chkhealth.version_breakdown": "lifecycle",
+    # f5Health (F5 BIG-IP)
+    "f5health.device_availability": "availability",
+    "f5health.devices_total": "availability",
+    "f5health.device_health": "availability",
+    "f5health.virtuals_down": "availability",
+    "f5health.pool_members_down": "availability",
+    "f5health.ha_sync_issues": "availability",
+    "f5health.advisory_devices": "vulnerability",
+    "f5health.cert_expiry": "lifecycle",
+    "f5health.version_breakdown": "lifecycle",
 }
 
 _STATUS_ORDER = {"red": 0, "amber": 1, "green": 2, "gray": 3, None: 4}

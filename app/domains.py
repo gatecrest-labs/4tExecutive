@@ -662,9 +662,13 @@ def fleet_freshness(now: datetime | None = None) -> dict:
     }
 
 
+# Systems whose summary payload carries an "infra" device list.
+_INFRA_SYSTEMS = ("4thealth", "4tlog", "chkhealth")
+
+
 def get_infra_devices() -> list[dict]:
-    """Management-plane infra health, merged from every enabled 4thealth
-    and 4tlog source's latest snapshot "infra" list — feeds the
+    """Management-plane infra health, merged from every enabled 4thealth,
+    4tlog and chkhealth source's latest snapshot "infra" list — feeds the
     Availability & Change domain page's Infrastructure card.
 
     Read directly from the latest snapshot, not metric_points: "infra" is
@@ -679,7 +683,7 @@ def get_infra_devices() -> list[dict]:
     """
     devices: list[dict] = []
     for source in list_sources():
-        if not source.get("enabled", True) or source.get("system") not in ("4thealth", "4tlog"):
+        if not source.get("enabled", True) or source.get("system") not in _INFRA_SYSTEMS:
             continue
         latest = get_latest(source["id"], "summary")
         if latest is None:

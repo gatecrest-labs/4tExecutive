@@ -232,6 +232,31 @@ EXTRACTORS: dict[str, Callable[[dict], float | None]] = {
     "psirt.top_advisory": _no_scalar,
     # Derived.
     "fleet_availability_pct": _fleet_availability_pct,
+    # chkHealth (Check Point) feed -- see docs/integrations.md. rule_count_total,
+    # rule_hygiene.rule_findings_total and version_breakdown share the keys
+    # above; metric_points rows are per source, so values never mix systems.
+    "gateway_sic_ok_pct": _nested("gateway_sic_ok_pct"),
+    "gateways_total": _nested("gateways_total"),
+    "gateways_communicating": _nested("gateways_communicating"),
+    "pending_install_count": _nested("pending_install_count"),
+    "domain_count": _nested("domain_count"),
+    # f5Health (F5 BIG-IP) feed -- see docs/integrations.md.
+    "device_availability_pct": _nested("device_availability_pct"),
+    "devices_total": _nested("devices_total"),
+    "devices_reachable": _nested("devices_reachable"),
+    "virtuals_down": _nested("virtuals_down"),
+    "pools_down": _nested("pools_down"),
+    "pool_members_down": _nested("pool_members_down"),
+    "certs_needing_action": _nested("certs_needing_action"),
+    "devices_by_level": _no_scalar,
+    "devices_by_level.crit": _nested("devices_by_level", "crit"),
+    "devices_by_level.warn": _nested("devices_by_level", "warn"),
+    "certs_expiring": _no_scalar,
+    "advisories": _no_scalar,
+    "advisories.devices_affected": _nested("advisories", "devices_affected"),
+    "advisories.devices_critical": _nested("advisories", "devices_critical"),
+    "ha": _no_scalar,
+    "ha.devices_sync_issue": _nested("ha", "devices_sync_issue"),
 }
 
 

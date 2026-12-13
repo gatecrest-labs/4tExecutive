@@ -241,3 +241,23 @@ def test_board_row_renders_event_tick_for_matching_rag_change(client, tmp_path, 
     assert response.status_code == 200
     assert b"chart-event-tick" in response.data
     assert b"Hygiene Score turned red" in response.data
+
+
+def test_board_and_layout_editor_render_chkhealth_and_f5health_rows(client, tmp_path, monkeypatch):
+    from seed_demo_data import _DEMO_SNAPSHOT_VALUES
+
+    _login(client)
+    _allow_dashboard_tab(monkeypatch, tmp_path)
+    for source_id, system in (("demo-chkhealth", "chkhealth"), ("demo-f5health", "f5health")):
+        _seed(source_id, system)
+        write_snapshot(source_id, "summary", _DEMO_SNAPSHOT_VALUES[source_id], _iso(5))
+
+    board = client.get("/board")
+    editor = client.get("/dashboard/edit")
+
+    assert board.status_code == 200
+    assert b"Gateways With SIC Trust %" in board.data
+    assert b"BIG-IP Availability" in board.data
+    assert b"Certificate Expiry" in board.data
+    assert editor.status_code == 200
+    assert b"TMOS Versions" in editor.data

@@ -62,7 +62,7 @@
   <form method="post" action="{{ url_for('admin.add_source_route') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-group"><label for="src-id">ID</label><input class="form-control" id="src-id" name="id"></div>
-    <div class="form-group"><label for="src-system">System</label><input class="form-control" id="src-system" name="system" placeholder="4thealth / 4tlog"></div>
+    <div class="form-group"><label for="src-system">System</label><input class="form-control" id="src-system" name="system" placeholder="4thealth / 4tlog / chkhealth / f5health"></div>
     <div class="form-group"><label for="src-name">Name</label><input class="form-control" id="src-name" name="name"></div>
     <div class="form-group"><label for="src-url">Base URL</label><input class="form-control" id="src-url" name="base_url"></div>
     <div class="form-group"><label for="src-token">Token</label><input class="form-control" id="src-token" name="token" type="password"></div>

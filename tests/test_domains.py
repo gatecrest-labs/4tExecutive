@@ -702,3 +702,16 @@ def test_get_infra_devices_normalizes_yellow_status_to_amber():
     devices = get_infra_devices()
 
     assert devices[0]["status"] == "amber"
+
+
+def test_get_infra_devices_includes_chkhealth_management_servers():
+    _add_source("s1", "chkhealth")
+    _add_source("s2", "f5health")
+    write_snapshot("s1", "summary", {"infra": [
+        {"role": "Multi-Domain Server", "label": "DEMO-MDS01", "status": "green", "cpu": 20, "mem": 50},
+    ]}, "2026-12-13T00:00:00Z")
+    write_snapshot("s2", "summary", {"infra": [{"role": "bigip", "label": "ignored"}]}, "2026-12-13T00:00:00Z")
+
+    devices = get_infra_devices()
+
+    assert [d["label"] for d in devices] == ["DEMO-MDS01"]

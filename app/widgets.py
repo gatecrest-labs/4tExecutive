@@ -65,6 +65,21 @@ _FIELD_GROUP_FRESHNESS: dict[str, tuple[str, int]] = {
     # timestamp only advances when 4tExecutive polls the source), not just
     # 4tlog's internal collection cadence.
     "4tlog.log_volume_trend": ("log_stats_collected_at", 40),
+    # chkHealth refreshes gateway status every 30 minutes and device
+    # versions/rule counts hourly; each threshold is 2x that interval plus
+    # 4tExecutive's own default 15-minute poll, same reasoning as 4tlog above.
+    "chkhealth.gateway_sic_ok": ("gateway_status", 75),
+    "chkhealth.gateways_total": ("gateway_status", 75),
+    "chkhealth.pending_installs": ("gateway_status", 75),
+    "chkhealth.rule_count_total": ("rule_count", 135),
+    "chkhealth.rule_findings": ("rule_hygiene", 2880),
+    # f5Health polls every device every 5 minutes by default.
+    "f5health.device_availability": ("poll", 30),
+    "f5health.devices_total": ("poll", 30),
+    "f5health.virtuals_down": ("poll", 30),
+    "f5health.pool_members_down": ("poll", 30),
+    "f5health.advisory_devices": ("poll", 30),
+    "f5health.ha_sync_issues": ("poll", 30),
 }
 
 
@@ -327,6 +342,179 @@ WIDGET_CATALOG: dict[str, dict] = {
         "default_size": "2x2",
         "chart_type": "bar",
     },
+    # ── chkHealth (Check Point) — see docs/integrations.md ──────────────
+    "chkhealth.gateway_sic_ok": {
+        "label": "Gateways With SIC Trust %",
+        "description": "Share of Check Point gateways and cluster members whose SIC trust with the management server is communicating.",
+        "source_system": "chkhealth",
+        "metric_type": "summary",
+        "field": "gateway_sic_ok_pct",
+        "direction": "higher",
+        "default_size": "1x1",
+        "chart_type": "line",
+        "rag": {"direction": "higher", "green": 100, "amber": 90},
+    },
+    "chkhealth.gateways_total": {
+        "label": "Total Managed Gateways",
+        "description": "Check Point gateways and cluster members under management, tracked over the last 30 days.",
+        "source_system": "chkhealth",
+        "metric_type": "summary",
+        "field": "gateways_total",
+        "direction": "none",
+        "default_size": "1x2",
+        "chart_type": "line",
+        "fixed_range": "30d",
+    },
+    "chkhealth.pending_installs": {
+        "label": "Pending Policy Installs",
+        "description": "Check Point gateways and clusters whose last policy installation did not succeed.",
+        "source_system": "chkhealth",
+        "metric_type": "summary",
+        "field": "pending_install_count",
+        "direction": "lower",
+        "default_size": "1x1",
+        "rag": {"direction": "lower", "green": 0, "amber": 3},
+    },
+    "chkhealth.rule_count_total": {
+        "label": "Total Check Point Rules",
+        "description": "Total access rule count across every Check Point domain, tracked over the last 30 days.",
+        "source_system": "chkhealth",
+        "metric_type": "summary",
+        "field": "rule_count_total",
+        "direction": "none",
+        "default_size": "1x2",
+        "chart_type": "line",
+        "fixed_range": "30d",
+    },
+    "chkhealth.domain_count": {
+        "label": "Domains Configured",
+        "description": "Number of Check Point domains on the Multi-Domain Server.",
+        "source_system": "chkhealth",
+        "metric_type": "summary",
+        "field": "domain_count",
+        "direction": "none",
+        "default_size": "1x1",
+    },
+    "chkhealth.version_breakdown": {
+        "label": "Gaia Versions",
+        "description": "Distribution of Gaia versions across Check Point gateways and cluster members.",
+        "source_system": "chkhealth",
+        "metric_type": "summary",
+        "field": "version_breakdown",
+        "direction": "none",
+        "default_size": "2x2",
+        "chart_type": "bar",
+    },
+    "chkhealth.rule_findings": {
+        "label": "Check Point Rule Findings",
+        "description": "Rule Hygiene findings from the newest run of each scheduled chkHealth hygiene job.",
+        "source_system": "chkhealth",
+        "metric_type": "summary",
+        "field": "rule_hygiene",
+        "value_key": "rule_hygiene.rule_findings_total",
+        "metric_key": "rule_hygiene.rule_findings_total",
+        "direction": "lower",
+        "default_size": "1x1",
+    },
+    # ── f5Health (F5 BIG-IP) — see docs/integrations.md ─────────────────
+    "f5health.device_availability": {
+        "label": "BIG-IP Availability",
+        "description": "Share of BIG-IP devices that answered the latest health poll.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "device_availability_pct",
+        "direction": "higher",
+        "default_size": "1x1",
+        "chart_type": "line",
+        "rag": {"direction": "higher", "green": 100, "amber": 90},
+    },
+    "f5health.devices_total": {
+        "label": "Total BIG-IP Devices",
+        "description": "BIG-IP devices f5Health polls, tracked over the last 30 days.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "devices_total",
+        "direction": "none",
+        "default_size": "1x2",
+        "chart_type": "line",
+        "fixed_range": "30d",
+    },
+    "f5health.device_health": {
+        "label": "BIG-IP Health",
+        "description": "BIG-IP devices by overall health: healthy, warning, critical or unknown.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "devices_by_level",
+        "metric_key": "devices_by_level.crit",
+        "direction": "lower",
+        "default_size": "2x2",
+        "chart_type": "bar",
+    },
+    "f5health.virtuals_down": {
+        "label": "Virtual Servers Down",
+        "description": "BIG-IP virtual servers that are offline across every device.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "virtuals_down",
+        "direction": "lower",
+        "default_size": "1x1",
+        "rag": {"direction": "lower", "green": 0, "amber": 0},
+    },
+    "f5health.pool_members_down": {
+        "label": "Pool Members Down",
+        "description": "BIG-IP pool members marked down across every device.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "pool_members_down",
+        "direction": "lower",
+        "default_size": "1x1",
+        "rag": {"direction": "lower", "green": 0, "amber": 2},
+    },
+    "f5health.cert_expiry": {
+        "label": "Certificate Expiry",
+        "description": "BIG-IP certificates expired or inside f5Health's critical, warning and notice windows.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "certs_expiring",
+        "metric_key": "certs_needing_action",
+        "direction": "lower",
+        "default_size": "2x2",
+        "chart_type": "bar",
+    },
+    "f5health.advisory_devices": {
+        "label": "Devices With Advisory Matches",
+        "description": "BIG-IP devices whose version matches an advisory on f5Health's advisory list.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "advisories",
+        "value_key": "advisories.devices_affected",
+        "metric_key": "advisories.devices_affected",
+        "direction": "lower",
+        "default_size": "1x1",
+        "rag": {"direction": "lower", "green": 0, "amber": 0},
+    },
+    "f5health.ha_sync_issues": {
+        "label": "Config Sync Issues",
+        "description": "BIG-IP devices whose configuration sync status is yellow or red.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "ha",
+        "value_key": "ha.devices_sync_issue",
+        "metric_key": "ha.devices_sync_issue",
+        "direction": "lower",
+        "default_size": "1x1",
+        "rag": {"direction": "lower", "green": 0, "amber": 0},
+    },
+    "f5health.version_breakdown": {
+        "label": "TMOS Versions",
+        "description": "Distribution of TMOS versions across BIG-IP devices.",
+        "source_system": "f5health",
+        "metric_type": "summary",
+        "field": "version_breakdown",
+        "direction": "none",
+        "default_size": "2x2",
+        "chart_type": "bar",
+    },
     "4texecutive.cpu_percent": {
         "label": "Host CPU",
         "description": "CPU utilization of the 4tExecutive host container.",
@@ -402,6 +590,8 @@ WIDGET_CATALOG: dict[str, dict] = {
 SECTION_TITLES: dict[str, str] = {
     "4tlog": "4tlog",
     "4thealth": "4thealth-plus",
+    "chkhealth": "chkHealth",
+    "f5health": "f5Health",
     "4texecutive": "4tExecutive",
 }
 
@@ -468,6 +658,7 @@ def default_layout() -> list[dict]:
                 "4thealth.license_status",
                 "4thealth.license_expiring_soon",
                 "4tlog.silent_devices",
+                "chkhealth.rule_findings",
             ):
                 latest = get_latest(source["id"], entry["metric_type"])
                 if latest is None or latest["value"].get(entry["field"]) is None:
@@ -557,6 +748,26 @@ def _faz_health_value(payload: dict) -> str | None:
     return value
 
 
+def _entry_value(payload: dict, entry: dict):
+    """The value a catalog entry reads from a snapshot payload.
+
+    Most entries read one top-level key ("field"). An entry whose number sits
+    inside a nested object (chkHealth's rule_hygiene.rule_findings_total,
+    f5Health's advisories.devices_affected) names the dotted path in
+    "value_key" instead, so the widget shows that scalar rather than the
+    whole object. Any missing or non-dict step yields None ("No data yet").
+    """
+    value_key = entry.get("value_key")
+    if not value_key:
+        return payload.get(entry["field"])
+    value = payload
+    for part in value_key.split("."):
+        if not isinstance(value, dict):
+            return None
+        value = value.get(part)
+    return value
+
+
 def get_widget_value(widget_instance: dict) -> dict | None:
     entry = WIDGET_CATALOG[widget_instance["type"]]
     latest = get_latest(widget_instance["source_instance"], entry["metric_type"])
@@ -565,7 +776,7 @@ def get_widget_value(widget_instance: dict) -> dict | None:
     if widget_instance["type"] == "4tlog.faz_health":
         value = _faz_health_value(latest["value"])
     else:
-        value = latest["value"].get(entry["field"])
+        value = _entry_value(latest["value"], entry)
     result = {
         "value": value,
         "collected_at": latest["collected_at"],
@@ -732,6 +943,24 @@ def downsample_series(points: list[dict], max_points: int = MAX_SERIES_POINTS) -
     return [{"ts": ts, "value": value} for ts, value in _downsample(tuples, max_points=max_points)]
 
 
+# Bar widgets whose field is a {version: {count, eol}} map. chkHealth and
+# f5Health emit the same shape as 4thealth-plus (eol is always false there,
+# since neither app keeps a support-date table).
+VERSION_BREAKDOWN_TYPES = frozenset(
+    {"4thealth.version_breakdown", "chkhealth.version_breakdown", "f5health.version_breakdown"}
+)
+
+# f5Health's devices_by_level keys, in the order and wording the bar shows.
+_F5_LEVEL_LABELS = {"ok": "Healthy", "warn": "Warning", "crit": "Critical", "unknown": "Unknown"}
+
+
+def _count(value) -> int:
+    """A bar count: a real number, else 0 (bools and strings never count)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0
+    return value
+
+
 def _empty_bar(widget_type: str) -> dict:
     """No-data payload for a bar widget, carrying that widget's full key set.
 
@@ -741,7 +970,7 @@ def _empty_bar(widget_type: str) -> dict:
     rollup_collected_at to device_review_posture.
     """
     empty = {"chart": "bar", "data": {}, "collected_at": None}
-    if widget_type == "4thealth.version_breakdown":
+    if widget_type in VERSION_BREAKDOWN_TYPES:
         empty["eol_versions"] = []
     elif widget_type == "4thealth.device_review_posture":
         empty["top_failing_checks"] = []
@@ -873,8 +1102,49 @@ def get_widget_series(widget_instance: dict, range_key: str) -> dict | None:
             }
             return {"chart": "bar", "data": data, "collected_at": latest["collected_at"]}
 
+        if widget_instance["type"] == "f5health.device_health":
+            levels = latest["value"].get("devices_by_level")
+            if not isinstance(levels, dict) or not levels:
+                return _empty_bar(widget_instance["type"])
+            counts = {key: _count(levels.get(key)) for key in _F5_LEVEL_LABELS}
+            result = {
+                "chart": "bar",
+                "data": {label: counts[key] for key, label in _F5_LEVEL_LABELS.items()},
+                "collected_at": latest["collected_at"],
+            }
+            result["rag"] = "red" if counts["crit"] else "amber" if counts["warn"] else "green"
+            return result
+
+        if widget_instance["type"] == "f5health.cert_expiry":
+            certs = latest["value"].get("certs_expiring")
+            if not isinstance(certs, dict) or not certs:
+                return _empty_bar(widget_instance["type"])
+            expired = _count(certs.get("expired"))
+            crit = _count(certs.get("crit"))
+            warn = _count(certs.get("warn"))
+            notice = _count(certs.get("notice"))
+
+            def _window(days_key: str, fallback: str) -> str:
+                days = certs.get(days_key)
+                return f"≤{days} days" if _count(days) else fallback
+
+            # f5Health's bands are exclusive (each cert sits in one band),
+            # so each bar is that band's own count.
+            result = {
+                "chart": "bar",
+                "data": {
+                    "Expired": expired,
+                    _window("crit_days", "Critical"): crit,
+                    _window("warn_days", "Warning"): warn,
+                    _window("notice_days", "Notice"): notice,
+                },
+                "collected_at": latest["collected_at"],
+            }
+            result["rag"] = "red" if expired or crit else "amber" if warn else "green"
+            return result
+
         raw = latest["value"].get(entry["field"]) or {}
-        if widget_instance["type"] == "4thealth.version_breakdown":
+        if widget_instance["type"] in VERSION_BREAKDOWN_TYPES:
             data = {}
             eol_versions = []
             for version, entry_value in raw.items():
@@ -955,7 +1225,7 @@ def get_widget_series(widget_instance: dict, range_key: str) -> dict | None:
         if isinstance(latest_online, (int, float)) and isinstance(latest_total, (int, float)) and latest_total:
             extra_label = f"{latest_online} / {latest_total} ({round(latest_online / latest_total * 100)}%)"
     else:
-        points = [(h["collected_at"], h["value"].get(entry["field"])) for h in history]
+        points = [(h["collected_at"], _entry_value(h["value"], entry)) for h in history]
 
     points = [
         (t, v) for t, v in points if v is not None and isinstance(v, (int, float)) and not isinstance(v, bool)

@@ -1637,3 +1637,150 @@ def test_is_stale_license_expiring_soon_uses_collected_at():
 
     value_fresh = {"license_status": {"collected_at": _iso(5)}}
     assert _is_stale(value_fresh, "4thealth.license_expiring_soon") is False
+
+
+# ── chkHealth and f5Health feeds ──────────────────────────────────────────────
+
+_CHK_PAYLOAD = {
+    "schema_version": 2,
+    "system": "chkhealth",
+    "gateways_total": 14,
+    "gateway_sic_ok_pct": 92.9,
+    "pending_install_count": 2,
+    "domain_count": 3,
+    "rule_count_total": 29,
+    "version_breakdown": {"R81.20": {"count": 7, "eol": False}, "R82": {"count": 4, "eol": False}},
+    "rule_hygiene": {"rule_findings_total": 11, "jobs_reporting": 2},
+}
+
+_F5_PAYLOAD = {
+    "schema_version": 2,
+    "system": "f5health",
+    "devices_total": 4,
+    "device_availability_pct": 75.0,
+    "devices_by_level": {"ok": 0, "warn": 2, "crit": 1, "unknown": 1},
+    "virtuals_down": 1,
+    "pool_members_down": 3,
+    "certs_expiring": {
+        "expired": 0, "crit": 1, "warn": 2, "notice": 3,
+        "crit_days": 14, "warn_days": 30, "notice_days": 60,
+    },
+    "certs_needing_action": 1,
+    "advisories": {"open_advisories": 2, "devices_affected": 1},
+    "ha": {"failover_status": {"ACTIVE": 2}, "devices_sync_issue": 0},
+    "version_breakdown": {"17.1.1.3": {"count": 2, "eol": False}},
+}
+
+
+def test_catalog_has_chkhealth_and_f5health_widgets():
+    chk = {t for t, e in WIDGET_CATALOG.items() if e["source_system"] == "chkhealth"}
+    f5 = {t for t, e in WIDGET_CATALOG.items() if e["source_system"] == "f5health"}
+    assert "chkhealth.gateway_sic_ok" in chk
+    assert "chkhealth.version_breakdown" in chk
+    assert "f5health.device_availability" in f5
+    assert "f5health.cert_expiry" in f5
+
+
+def test_chkhealth_sic_widget_value_and_rag():
+    write_snapshot("chk", "summary", _CHK_PAYLOAD, "2026-12-13T10:00:00Z")
+    result = get_widget_value({"type": "chkhealth.gateway_sic_ok", "source_instance": "chk"})
+    assert result["value"] == 92.9
+    assert result["rag"] == "amber"
+
+
+def test_chkhealth_rule_findings_reads_nested_value_key():
+    write_snapshot("chk", "summary", _CHK_PAYLOAD, "2026-12-13T10:00:00Z")
+    result = get_widget_value({"type": "chkhealth.rule_findings", "source_instance": "chk"})
+    assert result["value"] == 11
+
+
+def test_value_key_missing_parent_reads_as_none():
+    write_snapshot("chk", "summary", {"rule_hygiene": None}, "2026-12-13T10:00:00Z")
+    result = get_widget_value({"type": "chkhealth.rule_findings", "source_instance": "chk"})
+    assert result["value"] is None
+
+
+def test_f5health_advisory_and_sync_widgets_read_nested_values():
+    write_snapshot("f5", "summary", _F5_PAYLOAD, "2026-12-13T10:00:00Z")
+    advisory = get_widget_value({"type": "f5health.advisory_devices", "source_instance": "f5"})
+    sync = get_widget_value({"type": "f5health.ha_sync_issues", "source_instance": "f5"})
+    assert advisory["value"] == 1
+    assert advisory["rag"] == "red"
+    assert sync["value"] == 0
+    assert sync["rag"] == "green"
+
+
+def test_chkhealth_version_breakdown_bar_uses_version_shape():
+    write_snapshot("chk", "summary", _CHK_PAYLOAD, "2026-12-13T10:00:00Z")
+    result = get_widget_series({"type": "chkhealth.version_breakdown", "source_instance": "chk"}, "1d")
+    assert result["chart"] == "bar"
+    assert result["data"] == {"R81.20": 7, "R82": 4}
+    assert result["eol_versions"] == []
+
+
+def test_f5health_version_breakdown_empty_bar_keeps_eol_key():
+    sources_module.add_source(id="f5", system="f5health", name="F5", base_url="https://f5", token="t")
+    result = get_widget_series({"type": "f5health.version_breakdown", "source_instance": "f5"}, "1d")
+    assert result["data"] == {}
+    assert result["eol_versions"] == []
+
+
+def test_f5health_device_health_bar_labels_and_rag():
+    write_snapshot("f5", "summary", _F5_PAYLOAD, "2026-12-13T10:00:00Z")
+    result = get_widget_series({"type": "f5health.device_health", "source_instance": "f5"}, "1d")
+    assert result["data"] == {"Healthy": 0, "Warning": 2, "Critical": 1, "Unknown": 1}
+    assert result["rag"] == "red"
+
+
+def test_f5health_device_health_amber_when_only_warnings():
+    payload = dict(_F5_PAYLOAD, devices_by_level={"ok": 2, "warn": 1, "crit": 0, "unknown": 0})
+    write_snapshot("f5", "summary", payload, "2026-12-13T10:00:00Z")
+    result = get_widget_series({"type": "f5health.device_health", "source_instance": "f5"}, "1d")
+    assert result["rag"] == "amber"
+
+
+def test_f5health_cert_expiry_bar_uses_threshold_labels():
+    write_snapshot("f5", "summary", _F5_PAYLOAD, "2026-12-13T10:00:00Z")
+    result = get_widget_series({"type": "f5health.cert_expiry", "source_instance": "f5"}, "1d")
+    assert result["data"] == {"Expired": 0, "≤14 days": 1, "≤30 days": 2, "≤60 days": 3}
+    assert result["rag"] == "red"
+
+
+def test_f5health_cert_expiry_ignores_non_numeric_counts():
+    payload = dict(_F5_PAYLOAD, certs_expiring={"expired": "x", "crit": None, "warn": True, "notice": 0})
+    write_snapshot("f5", "summary", payload, "2026-12-13T10:00:00Z")
+    result = get_widget_series({"type": "f5health.cert_expiry", "source_instance": "f5"}, "1d")
+    assert result["data"] == {"Expired": 0, "Critical": 0, "Warning": 0, "Notice": 0}
+    assert result["rag"] == "green"
+
+
+def test_f5health_bar_widgets_empty_without_their_field():
+    write_snapshot("f5", "summary", {"devices_total": 4}, "2026-12-13T10:00:00Z")
+    for widget_type in ("f5health.device_health", "f5health.cert_expiry"):
+        result = get_widget_series({"type": widget_type, "source_instance": "f5"}, "1d")
+        assert result["data"] == {}
+
+
+def test_chkhealth_stale_when_gateway_status_freshness_is_old():
+    payload = dict(_CHK_PAYLOAD, freshness={"gateway_status": _iso(200)})
+    write_snapshot("chk", "summary", payload, _iso(1))
+    result = get_widget_value({"type": "chkhealth.pending_installs", "source_instance": "chk"})
+    assert result["stale"] is True
+
+
+def test_f5health_fresh_when_poll_is_recent():
+    payload = dict(_F5_PAYLOAD, freshness={"poll": _iso(5)})
+    write_snapshot("f5", "summary", payload, _iso(1))
+    result = get_widget_value({"type": "f5health.virtuals_down", "source_instance": "f5"})
+    assert result["stale"] is False
+
+
+def test_default_layout_skips_chkhealth_rule_findings_until_present():
+    sources_module.add_source(id="chk", system="chkhealth", name="C", base_url="https://c", token="t")
+    write_snapshot("chk", "summary", dict(_CHK_PAYLOAD, rule_hygiene=None), "2026-12-13T10:00:00Z")
+    types = {w["type"] for w in default_layout()}
+    assert "chkhealth.gateway_sic_ok" in types
+    assert "chkhealth.rule_findings" not in types
+
+    write_snapshot("chk", "summary", _CHK_PAYLOAD, "2026-12-13T11:00:00Z")
+    assert "chkhealth.rule_findings" in {w["type"] for w in default_layout()}
