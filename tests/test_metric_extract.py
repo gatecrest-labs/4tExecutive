@@ -289,3 +289,30 @@ def test_extract_all_omits_license_status_keys_when_absent():
     assert "license_status.devices_expiring_30" not in points
     assert "license_status.devices_expiring_60" not in points
     assert "license_status.devices_expiring_90" not in points
+
+
+def test_extract_all_covers_chkhealth_and_f5health_scalars():
+    chk = extract_all({
+        "gateway_sic_ok_pct": 92.9,
+        "gateways_total": 14,
+        "pending_install_count": 2,
+        "rule_hygiene": {"rule_findings_total": 11},
+    })
+    assert chk["gateway_sic_ok_pct"] == 92.9
+    assert chk["pending_install_count"] == 2.0
+    assert chk["rule_hygiene.rule_findings_total"] == 11.0
+
+    f5 = extract_all({
+        "device_availability_pct": 75.0,
+        "devices_by_level": {"crit": 2, "warn": 1},
+        "advisories": {"devices_affected": 1},
+        "ha": {"devices_sync_issue": 0},
+        "certs_needing_action": 1,
+    })
+    assert f5["device_availability_pct"] == 75.0
+    assert f5["devices_by_level.crit"] == 2.0
+    assert f5["advisories.devices_affected"] == 1.0
+    assert f5["ha.devices_sync_issue"] == 0.0
+    assert f5["certs_needing_action"] == 1.0
+    assert "devices_by_level" not in f5
+    assert "advisories" not in f5

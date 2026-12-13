@@ -38,7 +38,23 @@ _DEMO_SOURCES = [
         "name": "Demo — 4tlog (HQ)",
         "base_url": "https://demo-4tlog.invalid:8100",
     },
+    {
+        "id": "demo-chkhealth",
+        "system": "chkhealth",
+        "name": "Demo — chkHealth (HQ)",
+        "base_url": "https://demo-chkhealth.invalid:8443",
+    },
+    {
+        "id": "demo-f5health",
+        "system": "f5health",
+        "name": "Demo — f5Health (HQ)",
+        "base_url": "https://demo-f5health.invalid:8000",
+    },
 ]
+
+# Layout source per catalog system; anything else (4texecutive's own host
+# metrics) keeps the demo-4tlog source it has always used.
+_DEMO_SOURCE_BY_SYSTEM = {source["system"]: source["id"] for source in _DEMO_SOURCES}
 
 _SIZE_CYCLE = ["1x1", "2x1", "2x2"]
 
@@ -62,6 +78,85 @@ _DEMO_SNAPSHOT_VALUES = {
         "devices_silent": 2,
         "silent_device_threshold_minutes": 60,
         "log_stats_collected_at": _now_iso(),
+    },
+    # Shapes match chkHealth's /external/api/executive/summary (schema 2);
+    # names are made up, like chkHealth's own demo mode.
+    "demo-chkhealth": {
+        "schema_version": 2,
+        "system": "chkhealth",
+        "gateways_total": 14,
+        "gateways_communicating": 13,
+        "gateways_sic_unknown": 0,
+        "gateway_sic_ok_pct": 92.9,
+        "pending_install_count": 2,
+        "sic_problems": [{"gateway": "DEMO-INET-CL01", "unit": "demo-inet-fw01b", "sic_state": "lost"}],
+        "pending_installs": ["DEMO-BR-GW01", "DEMO-DC-CL01"],
+        "domain_count": 3,
+        "rule_count_total": 29,
+        "version_breakdown": {
+            "R81.10": {"count": 3, "eol": False},
+            "R81.20": {"count": 7, "eol": False},
+            "R82": {"count": 4, "eol": False},
+        },
+        "rule_hygiene": {"rule_findings_total": 11, "jobs_reporting": 2, "collected_at": _now_iso()},
+        "infra": [
+            {
+                "label": "DEMO-MDS01",
+                "hostname": "DEMO-MDS01",
+                "role": "Multi-Domain Server",
+                "status": "green",
+                "state": "healthy",
+                "ha_role": "primary",
+                "cpu": 23,
+                "mem": 61,
+                "disk_pct": None,
+                "version": "R82",
+            }
+        ],
+        "freshness": {
+            "gateway_status": _now_iso(),
+            "version_breakdown": _now_iso(),
+            "rule_count": _now_iso(),
+            "rule_hygiene": _now_iso(),
+            "infra": _now_iso(),
+        },
+    },
+    # Shapes match f5Health's /external/api/executive/summary (schema 2).
+    "demo-f5health": {
+        "schema_version": 2,
+        "system": "f5health",
+        "devices_total": 4,
+        "devices_reachable": 3,
+        "device_availability_pct": 75.0,
+        "devices_by_level": {"ok": 0, "warn": 2, "crit": 2, "unknown": 0},
+        "virtuals_total": 8,
+        "virtuals_down": 1,
+        "pools_total": 6,
+        "pools_down": 1,
+        "pool_members_down": 3,
+        "certs_expiring": {
+            "expired": 0,
+            "crit": 1,
+            "warn": 1,
+            "notice": 2,
+            "crit_days": 14,
+            "warn_days": 30,
+            "notice_days": 60,
+        },
+        "certs_needing_action": 1,
+        "advisories": {
+            "open_advisories": 2,
+            "critical_advisories": 1,
+            "devices_affected": 1,
+            "devices_critical": 1,
+        },
+        "ha": {"failover_status": {"ACTIVE": 2, "STANDBY": 1}, "devices_sync_issue": 1},
+        "version_breakdown": {
+            "17.1.1.3": {"count": 2, "eol": False},
+            "17.5.0": {"count": 1, "eol": False},
+        },
+        "attention": [{"device": "demo-bigip-02", "level": "crit", "reasons": ["Unreachable"]}],
+        "freshness": {"poll": _now_iso()},
     },
 }
 
@@ -99,7 +194,7 @@ def seed() -> None:
 
     layout = []
     for index, (widget_type, entry) in enumerate(WIDGET_CATALOG.items()):
-        source_id = "demo-4thealth" if entry["source_system"] == "4thealth" else "demo-4tlog"
+        source_id = _DEMO_SOURCE_BY_SYSTEM.get(entry["source_system"], "demo-4tlog")
         layout.append(
             {
                 "type": widget_type,

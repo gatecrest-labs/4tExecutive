@@ -6,8 +6,9 @@
 </picture>
 
 An executive-facing dashboard that aggregates metrics from an organization's
-existing FortiGate-related tools — `4thealth` / `4thealth-plus` and `4tlog`
-today, `4tAnalyst` planned — into one read-only view, without giving
+existing security tools — `4thealth` / `4thealth-plus` and `4tlog` for
+Fortinet, `chkHealth` for Check Point and `f5Health` for F5 BIG-IP today,
+`4tAnalyst` planned — into one read-only view, without giving
 executives access to the operational tools themselves.
 
 4tExecutive never calls a source system live during a page render. A
@@ -215,7 +216,7 @@ calls). It prints a demo username/password you can log in with.
 ## Connecting a source system
 
 See [docs/integrations.md](docs/integrations.md) for the API contract a
-source (`4thealth`, `4tlog`, ...) must expose, which fields each existing
+source (`4thealth`, `4tlog`, `chkhealth`, `f5health`, ...) must expose, which fields each existing
 widget expects, and how to register a running instance in Admin.
 
 ## Customizing the dashboard
@@ -223,6 +224,10 @@ widget expects, and how to register a running instance in Admin.
 See [docs/customizing-dashboard.md](docs/customizing-dashboard.md) for how to
 add a new widget type, add a new source system, or change tab/group
 permissions.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 
