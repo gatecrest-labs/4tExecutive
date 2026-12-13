@@ -216,7 +216,7 @@ calls). It prints a demo username/password you can log in with.
 ## Connecting a source system
 
 See [docs/integrations.md](docs/integrations.md) for the API contract a
-source (`4thealth`, `4tlog`, ...) must expose, which fields each existing
+source (`4thealth`, `4tlog`, `chkhealth`, `f5health`, ...) must expose, which fields each existing
 widget expects, and how to register a running instance in Admin.
 
 ## Customizing the dashboard
@@ -224,6 +224,10 @@ widget expects, and how to register a running instance in Admin.
 See [docs/customizing-dashboard.md](docs/customizing-dashboard.md) for how to
 add a new widget type, add a new source system, or change tab/group
 permissions.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 

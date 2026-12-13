@@ -96,6 +96,11 @@ Widgets come from a predefined catalog in [`app/widgets.py`](../app/widgets.py)
      with no single scalar (e.g. `device_review`) — points at the dotted
      nested-scalar key the extractor registry actually produces (see below)
      for `now`/`baseline_delta`/`series` purposes. Defaults to `field`.
+   - Optional `value_key`: when the number to show sits inside an object
+     (e.g. chkHealth's `rule_hygiene.rule_findings_total`), the dotted path
+     to it. The widget then shows that one value instead of the whole
+     object; any missing step shows as "No data yet". Usually set
+     `metric_key` to the same path.
 
 2. If this widget pulls from a source system that isn't polled yet, the
    collector needs to know how to fetch and store that metric — see

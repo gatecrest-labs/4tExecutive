@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+This file starts with the changes of December 2026; earlier history is in the
+git log.
+
+## [Unreleased]
+
+### Added
+- **chkHealth and f5Health sources:** the board now polls two more source
+  systems through their `GET /external/api/executive/summary` feeds.
+  `chkhealth` (Check Point) adds seven widgets: gateway SIC trust, gateway
+  count, pending installs, total rules, domain count, Gaia versions and Rule
+  Hygiene findings (the findings widget joins the default layout once a
+  source reports hygiene data). `f5health` (F5 BIG-IP) adds nine: device
+  availability, device count, devices by health level, virtual servers down,
+  pool members down, certificate expiry bands, devices with matching
+  advisories, HA and sync issues, and TMOS versions. Both feed the board's
+  domains and freshness checks, and chkHealth's management servers join the
+  Infrastructure card. See `docs/integrations.md`.
+- Catalog entries can read a number nested inside an object with
+  `value_key` (a dotted path), so a widget shows that one value.
+- `seed_demo_data.py` adds a demo chkHealth source and a demo f5Health source.
