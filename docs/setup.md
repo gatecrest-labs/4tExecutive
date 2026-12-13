@@ -88,8 +88,8 @@ uv run python seed_demo_data.py
 ```
 
 Writes fake sources, users, groups, and metrics snapshots with no network
-calls — useful for visual QA of the dashboard without a real 4thealth/4tlog
-instance to poll. Prints a demo username/password.
+calls — useful for visual QA of the dashboard without a real 4thealth,
+4tlog, chkHealth or f5Health instance to poll. Prints a demo username/password.
 
 ## Docker deployment
 

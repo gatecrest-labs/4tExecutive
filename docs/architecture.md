@@ -116,7 +116,8 @@ keys computed from `snapshots` history — no template consumes them yet.
 
 ## Schema v1/v2 freshness acceptance
 
-Sibling repos (`4thealth-plus`, `4tlog`) are migrating to `schema_version: 2`
+chkHealth and f5Health send `schema_version: 2` from the start. Sibling
+repos (`4thealth-plus`, `4tlog`) are migrating to `schema_version: 2`
 payloads that add a top-level `freshness` map (`{field_group_key:
 collected_at}`) alongside every existing `schema_version: 1` key — an
 additive bump, not a breaking one. `app/widgets.py`'s `_freshness_collected_at(value,
