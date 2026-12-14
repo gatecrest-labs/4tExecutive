@@ -23,3 +23,6 @@ git log.
 - Catalog entries can read a number nested inside an object with
   `value_key` (a dotted path), so a widget shows that one value.
 - `seed_demo_data.py` adds a demo chkHealth source and a demo f5Health source.
+
+### Security
+- **Shared security checks:** `.github/workflows/security-checks.yml` runs the Gatecrest Labs shared security workflow (kept in `gatecrest-labs/.github`) on every pull request, on pushes to `main` and `development`, and every Monday: CodeQL for Python, JavaScript and the workflow files, a gitleaks secret scan, and dependency review on pull requests. The checks warn instead of failing for now.

@@ -26,6 +26,10 @@ uv run ruff check .
 Both must pass locally, and both run in CI on every push and PR
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
+CI also runs the shared security checks (CodeQL, a gitleaks secret scan and dependency
+review) from [.github/workflows/security-checks.yml](.github/workflows/security-checks.yml).
+They warn instead of failing for now; read their summary on your pull request.
+
 ## Conventions
 
 - **Config access** goes through `app/config_paths.py`'s `CONFIG_DIR`, not
