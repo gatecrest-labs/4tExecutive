@@ -120,3 +120,33 @@ def test_post_layout_rejects_list_of_non_dict_items(client, tmp_path, monkeypatc
     response = client.post("/dashboard/layout", json=["not-a-widget"])
 
     assert response.status_code == 400
+
+
+def test_post_layout_unknown_widget_type_error_does_not_echo_input(client, tmp_path, monkeypatch):
+    _login(client)
+    _allow_dashboard_tab(monkeypatch, tmp_path)
+
+    response = client.post(
+        "/dashboard/layout", json=[{"type": "<script>bogus</script>", "source_instance": "s1"}]
+    )
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "unknown widget type; use a type from the widget catalog"}
+    assert b"bogus" not in response.data
+
+
+def test_post_layout_save_error_returns_fixed_message(client, tmp_path, monkeypatch):
+    from app.routes import dashboard_routes
+
+    _login(client)
+    _allow_dashboard_tab(monkeypatch, tmp_path)
+
+    def _fail(username, widgets):
+        raise ValueError("internal detail /srv/path")
+
+    monkeypatch.setattr(dashboard_routes, "save_layout", _fail)
+    response = client.post("/dashboard/layout", json=[])
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "the layout could not be saved"}
+    assert b"/srv/path" not in response.data

@@ -156,6 +156,45 @@ def test_board_adom_filter_all_clears_cookie(client, tmp_path, monkeypatch):
     assert "adom_filter=Corp" not in set_cookies
 
 
+def test_board_unknown_filter_values_are_not_stored_in_cookies(client, tmp_path, monkeypatch):
+    # Only allow-listed values are written to a cookie; an unknown value
+    # clears the stored filter instead of saving the raw query text.
+    _login(client)
+    _allow_dashboard_tab(monkeypatch, tmp_path)
+    _seed("s1", "4thealth")
+    client.set_cookie("domain_filter", "logging")
+    client.set_cookie("source_filter", "s1")
+
+    response = client.get("/board?domain=evil%3B%20Path%3D%2F&source=nope&adom=NoSuchADOM&range=forever")
+
+    assert response.status_code == 200
+    set_cookies = response.headers.getlist("Set-Cookie")
+    joined = "; ".join(set_cookies)
+    assert "evil" not in joined
+    assert "nope" not in joined
+    assert "NoSuchADOM" not in joined
+    assert "forever" not in joined
+    assert not any(c.startswith("sparkline=") for c in set_cookies)
+    for name in ("domain_filter", "source_filter", "adom_filter"):
+        cookie = next(c for c in set_cookies if c.startswith(f"{name}="))
+        assert cookie.startswith(f"{name}=;")  # cleared
+        assert "Max-Age=0" in cookie or "Expires=Thu, 01 Jan 1970" in cookie
+
+
+def test_board_preference_cookies_are_httponly_and_lax(client, tmp_path, monkeypatch):
+    _login(client)
+    _allow_dashboard_tab(monkeypatch, tmp_path)
+
+    response = client.get("/board?domain=logging&range=90d")
+
+    set_cookies = response.headers.getlist("Set-Cookie")
+    for name, value in (("domain_filter", "logging"), ("sparkline", "90d")):
+        cookie = next(c for c in set_cookies if c.startswith(f"{name}="))
+        assert cookie.startswith(f"{name}={value};")
+        assert "HttpOnly" in cookie
+        assert "SameSite=Lax" in cookie
+
+
 def test_board_sort_query_param(client, tmp_path, monkeypatch):
     _login(client)
     _allow_dashboard_tab(monkeypatch, tmp_path)

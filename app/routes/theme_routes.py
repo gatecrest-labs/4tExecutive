@@ -4,37 +4,47 @@ flash of the wrong theme."""
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 from flask import Blueprint, redirect, request
+
+from app.preferences import set_preference_cookie
 
 bp = Blueprint("theme", __name__)
 
-VALID_THEMES = {"light", "dark"}
+VALID_THEMES = ("light", "dark")
+DEFAULT_THEME = "light"
 
 
-def _is_safe_redirect_target(destination: str | None) -> bool:
-    """Validate destination is a same-origin relative path.
+def _safe_next_path(destination: str | None) -> str:
+    """Return a path on this site to send the browser back to, or "/".
 
-    Rejects absolute URLs, protocol-relative URLs (//) and other off-site
-    redirects. Only allows paths starting with /.
+    The theme forms post ``next`` as the current page's path. Anything else is
+    refused: absolute URLs, protocol-relative ``//host`` and ``/\\host``
+    (browsers treat a backslash like a slash), control characters, and
+    anything that isn't a path starting with "/". The result is rebuilt from
+    the parsed path and query, with exactly one leading "/", so it can only
+    ever point at this site.
     """
     if not destination:
-        return False
-    # Reject protocol-relative URLs (//example.com) and absolute URLs
-    if destination.startswith("//") or "://" in destination:
-        return False
-    # Only allow relative paths starting with /
-    return destination.startswith("/")
+        return "/"
+    if "\\" in destination or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in destination):
+        return "/"
+    if not destination.startswith("/") or destination.startswith("//"):
+        return "/"
+    parts = urlsplit(destination)
+    if parts.scheme or parts.netloc:
+        return "/"
+    rest = parts.path.lstrip("/")
+    if parts.query:
+        rest = f"{rest}?{parts.query}"
+    return "/" + rest
 
 
 @bp.route("/theme", methods=["POST"])
 def set_theme():
-    theme = request.form.get("theme")
-    if theme not in VALID_THEMES:
-        theme = "light"
-    destination = request.form.get("next") or "/"
-    # Validate destination to prevent open redirect attacks
-    if not _is_safe_redirect_target(destination):
-        destination = "/"
-    response = redirect(destination)
-    response.set_cookie("theme", theme, max_age=60 * 60 * 24 * 365, samesite="Lax")
+    requested = request.form.get("theme")
+    theme = next((t for t in VALID_THEMES if t == requested), DEFAULT_THEME)
+    response = redirect(_safe_next_path(request.form.get("next")))
+    set_preference_cookie(response, "theme", theme)
     return response

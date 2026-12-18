@@ -70,3 +70,22 @@ def test_seed_is_idempotent(tmp_path, monkeypatch):
     seed()
     seed()  # must not raise on duplicate user/source ids
     assert manage_users.list_users().count(DEMO_USERNAME) == 1
+
+
+def test_seed_does_not_print_the_demo_password(tmp_path, monkeypatch, capsys):
+    from seed_demo_data import DEMO_PASSWORD
+
+    _patch_all_paths(tmp_path, monkeypatch)
+    seed()
+    out = capsys.readouterr().out
+    assert DEMO_USERNAME in out
+    assert DEMO_PASSWORD not in out
+
+
+def test_demo_password_is_documented_in_setup_guide():
+    from pathlib import Path
+
+    from seed_demo_data import DEMO_PASSWORD
+
+    setup = (Path(__file__).resolve().parent.parent / "docs" / "setup.md").read_text()
+    assert DEMO_PASSWORD in setup

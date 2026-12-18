@@ -3,6 +3,7 @@ saved-layout edit/save endpoints."""
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 
 from flask import Blueprint, Response, jsonify, make_response, render_template, request, session
@@ -13,6 +14,7 @@ from app.domains import DOMAINS, fleet_freshness
 from app.events import positioned_ticks
 from app.layouts import get_layout, save_layout
 from app.metrics_db import get_events, list_by_adom_names
+from app.preferences import pick_allowed, set_preference_cookie, update_preference_cookie
 from app.sources import list_sources
 from app.widgets import (
     BASELINES,
@@ -26,6 +28,7 @@ from app.widgets import (
 )
 
 bp = Blueprint("dashboard", __name__)
+logger = logging.getLogger(__name__)
 
 SORT_KEYS = ("status", "delta", "name")
 DEFAULT_SORT = "status"
@@ -42,22 +45,21 @@ def _resolve_sparkline() -> str:
     metric-points design), otherwise falls back to the sparkline cookie, then
     the default.
     """
-    query_range = request.args.get("range")
-    if query_range in SPARKLINE_WINDOWS:
+    query_range = pick_allowed(request.args.get("range"), SPARKLINE_WINDOWS)
+    if query_range is not None:
         return query_range
-    sparkline = request.cookies.get("sparkline") or DEFAULT_SPARKLINE
-    return sparkline if sparkline in SPARKLINE_WINDOWS else DEFAULT_SPARKLINE
+    return pick_allowed(request.cookies.get("sparkline"), SPARKLINE_WINDOWS) or DEFAULT_SPARKLINE
 
 
 def _resolve_domain_filter() -> str | None:
     domain_filter = request.args.get("domain") or request.cookies.get("domain_filter")
-    return domain_filter if domain_filter in DOMAIN_ORDER else None
+    return pick_allowed(domain_filter, DOMAIN_ORDER)
 
 
 def _resolve_source_filter() -> str | None:
-    valid_ids = {s["id"] for s in list_sources()}
+    valid_ids = [s["id"] for s in list_sources()]
     source_filter = request.args.get("source") or request.cookies.get("source_filter")
-    return source_filter if source_filter in valid_ids else None
+    return pick_allowed(source_filter, valid_ids)
 
 
 def _resolve_sort() -> str:
@@ -74,9 +76,7 @@ def _resolve_adom_filter() -> str | None:
     adom = request.args.get("adom")
     if adom is None:
         adom = request.cookies.get("adom_filter")
-    if not adom:
-        return None
-    return adom if adom in list_by_adom_names() else None
+    return pick_allowed(adom, list_by_adom_names())
 
 
 def _board_context():
@@ -110,18 +110,18 @@ def _board_context():
     }
 
 
-def _set_board_cookies(response) -> None:
-    if request.args.get("range") and request.args["range"] in SPARKLINE_WINDOWS:
-        response.set_cookie("sparkline", request.args["range"], max_age=60 * 60 * 24 * 365, samesite="Lax")
+def _set_board_cookies(response, context: dict) -> None:
+    """Remember the Board's view choices. Only the resolved (allow-listed)
+    values from ``_board_context`` are stored; a filter value the app doesn't
+    know clears its cookie rather than storing the raw text."""
+    if pick_allowed(request.args.get("range"), SPARKLINE_WINDOWS) is not None:
+        set_preference_cookie(response, "sparkline", context["sparkline"])
     if request.args.get("domain"):
-        response.set_cookie("domain_filter", request.args["domain"], max_age=60 * 60 * 24 * 365, samesite="Lax")
+        update_preference_cookie(response, "domain_filter", context["domain_filter"])
     if request.args.get("source"):
-        response.set_cookie("source_filter", request.args["source"], max_age=60 * 60 * 24 * 365, samesite="Lax")
+        update_preference_cookie(response, "source_filter", context["source_filter"])
     if "adom" in request.args:
-        if request.args["adom"]:
-            response.set_cookie("adom_filter", request.args["adom"], max_age=60 * 60 * 24 * 365, samesite="Lax")
-        else:
-            response.delete_cookie("adom_filter")
+        update_preference_cookie(response, "adom_filter", context["adom_filter"])
 
 
 @bp.route("/board")
@@ -142,7 +142,7 @@ def index():
             metrics_count=len(context["rows"]),
         )
     )
-    _set_board_cookies(response)
+    _set_board_cookies(response, context)
     return response
 
 
@@ -180,8 +180,12 @@ def update_layout():
         isinstance(widget, dict) and isinstance(widget.get("type"), str) for widget in widgets
     ):
         return jsonify({"error": "expected a JSON array of widget objects with a 'type'"}), 400
+    if any(widget["type"] not in WIDGET_CATALOG for widget in widgets):
+        return jsonify({"error": "unknown widget type; use a type from the widget catalog"}), 400
     try:
         save_layout(session["username"], widgets)
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+    except ValueError:
+        # Exception text never goes back to the browser; keep it in the log.
+        logger.warning("Rejected dashboard layout for %s", session["username"], exc_info=True)
+        return jsonify({"error": "the layout could not be saved"}), 400
     return "", 204

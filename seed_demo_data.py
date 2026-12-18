@@ -3,7 +3,7 @@
 
 Run with: python seed_demo_data.py
 Then: docker compose up --build, and log in at http://localhost:8200
-with DEMO_USERNAME / DEMO_PASSWORD (printed below).
+with DEMO_USERNAME / DEMO_PASSWORD (defined below and in docs/setup.md).
 
 Writes metrics snapshots directly — no network calls, no real source
 systems required.
@@ -205,7 +205,12 @@ def seed() -> None:
         )
     save_layout(DEMO_USERNAME, layout)
 
-    print(f"Seeded demo data. Log in with username={DEMO_USERNAME!r} password={DEMO_PASSWORD!r}")
+    # The demo password is a fixed value kept in this file (DEMO_PASSWORD) and
+    # in docs/setup.md; it isn't echoed to the console or to container logs.
+    print(
+        f"Seeded demo data. Log in as {DEMO_USERNAME!r} with the demo password "
+        "(DEMO_PASSWORD in seed_demo_data.py; also in docs/setup.md)."
+    )
 
 
 if __name__ == "__main__":

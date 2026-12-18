@@ -24,6 +24,7 @@ from app.domains import (
 )
 from app.events import event_domain, positioned_ticks
 from app.metrics_db import get_events, get_metric_series, list_by_adom_names
+from app.preferences import pick_allowed, update_preference_cookie
 from app.widgets import downsample_series
 
 bp = Blueprint("scorecard", __name__)
@@ -63,18 +64,15 @@ def _resolve_adom_filter() -> str | None:
     adom = request.args.get("adom")
     if adom is None:
         adom = request.cookies.get("adom_filter")
-    if not adom:
-        return None
-    return adom if adom in list_by_adom_names() else None
+    return pick_allowed(adom, list_by_adom_names())
 
 
 def _set_adom_cookie(response, adom_filter: str | None) -> None:
+    """Store the resolved ADOM filter (never the raw query text); an empty
+    or unknown ``?adom=`` clears the cookie."""
     if "adom" not in request.args:
         return
-    if request.args["adom"]:
-        response.set_cookie("adom_filter", request.args["adom"], max_age=60 * 60 * 24 * 365, samesite="Lax")
-    else:
-        response.delete_cookie("adom_filter")
+    update_preference_cookie(response, "adom_filter", adom_filter)
 
 
 @bp.route("/")
