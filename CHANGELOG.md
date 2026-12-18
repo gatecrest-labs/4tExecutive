@@ -26,3 +26,22 @@ git log.
 
 ### Security
 - **Shared security checks:** `.github/workflows/security-checks.yml` runs the Gatecrest Labs shared security workflow (kept in `gatecrest-labs/.github`) on every pull request, on pushes to `main` and `development`, and every Monday: CodeQL for Python, JavaScript and the workflow files, a gitleaks secret scan, and dependency review on pull requests. The checks warn instead of failing for now.
+- **Code-scanning fixes (CodeQL):**
+  - Preference cookies (theme, Trend Board `domain_filter`, `source_filter`,
+    `adom_filter`, `sparkline`, and the scorecard's `adom_filter`) now store
+    only the app's own allow-listed value, never the raw query or form text.
+    A filter value the app doesn't recognise clears its cookie instead of
+    being saved. The cookies are now `HttpOnly` (only the server reads them)
+    and `Secure` whenever the session cookie is (`COOKIE_SECURE`).
+  - The theme toggle's `next` redirect also refuses backslash forms such as
+    `/\evil.example` and control characters, and is rebuilt as a path on
+    this site; anything else goes to `/`.
+  - Admin -> Reports brief downloads check the stored week key against the
+    `YYYY-Www` format the app writes and keep the file inside
+    `generated/briefs/` before serving it.
+  - `POST /dashboard/layout` no longer echoes exception text: an unknown
+    widget type gets a fixed message, other save errors are logged.
+  - `seed_demo_data.py` no longer prints the demo password; it's in
+    `docs/setup.md` and the README.
+  - The CI workflow runs with a read-only `GITHUB_TOKEN`
+    (`permissions: contents: read`).

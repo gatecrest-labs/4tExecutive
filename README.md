@@ -211,7 +211,8 @@ python seed_demo_data.py
 ```
 
 This writes fake sources, users, and metrics snapshots directly (no network
-calls). It prints a demo username/password you can log in with.
+calls). Log in as `demo` with the password `demo-password-123` (see
+`DEMO_PASSWORD` in `seed_demo_data.py`); the script prints the user name only.
 
 ## Connecting a source system
 

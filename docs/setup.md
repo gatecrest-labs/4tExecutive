@@ -25,7 +25,9 @@ Edit `.env`:
   ```
 - `SSL_CERT` / `SSL_KEY` — see [TLS certificates](#tls-certificates) below.
 - `COOKIE_SECURE` — leave as `auto` unless you have a specific reason to
-  force it; see [app/__init__.py](../app/__init__.py).
+  force it; see [app/__init__.py](../app/__init__.py). The same setting
+  applies to the view-preference cookies (theme and the board/scorecard
+  filters, see `app/preferences.py`), which are also `HttpOnly`.
 
 Create your first admin user:
 
@@ -89,7 +91,10 @@ uv run python seed_demo_data.py
 
 Writes fake sources, users, groups, and metrics snapshots with no network
 calls — useful for visual QA of the dashboard without a real 4thealth,
-4tlog, chkHealth or f5Health instance to poll. Prints a demo username/password.
+4tlog, chkHealth or f5Health instance to poll. Log in as `demo` with the
+password `demo-password-123` (`DEMO_USERNAME` / `DEMO_PASSWORD` in
+`seed_demo_data.py`). The script prints the user name but not the password,
+so the password doesn't land in console or container logs.
 
 ## Docker deployment
 

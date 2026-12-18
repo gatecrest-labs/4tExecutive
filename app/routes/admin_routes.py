@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
+from pathlib import Path
 
 from flask import (
     Blueprint,
@@ -314,6 +316,22 @@ def send_test_brief_route():
 
 
 _DOWNLOAD_MIMETYPES = {"html": "text/html", "pdf": "application/pdf"}
+# Brief files are written as GENERATED_DIR/<week_key>.<ext> (app/brief_send.py),
+# where week_key is app.brief.week_key_for()'s ISO "YYYY-Www".
+_WEEK_KEY_RE = re.compile(r"\d{4}-W\d{2}")
+
+
+def _brief_file_path(week_key: str, ext: str) -> Path | None:
+    """The stored brief file for one send, or None when the stored week key or
+    extension isn't one the app writes, or the path would leave GENERATED_DIR."""
+    suffix = next((known for known in _DOWNLOAD_MIMETYPES if known == ext), None)
+    if suffix is None or not isinstance(week_key, str) or not _WEEK_KEY_RE.fullmatch(week_key):
+        return None
+    base = Path(GENERATED_DIR).resolve()
+    candidate = (base / f"{week_key}.{suffix}").resolve()
+    if not candidate.is_relative_to(base):
+        return None
+    return candidate
 
 
 @bp.route("/reports/sends/<int:send_id>/download.<ext>", methods=["GET"])
@@ -326,8 +344,8 @@ def download_brief_send_route(send_id, ext):
     if send_row is None:
         abort(404)
 
-    file_path = GENERATED_DIR / f"{send_row['week_key']}.{ext}"
-    if not file_path.exists():
+    file_path = _brief_file_path(send_row["week_key"], ext)
+    if file_path is None or not file_path.is_file():
         abort(404)
 
     return send_file(file_path, mimetype=_DOWNLOAD_MIMETYPES[ext], as_attachment=True)

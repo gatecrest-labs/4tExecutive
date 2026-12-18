@@ -202,3 +202,28 @@ def test_download_route_serves_stored_html_file(client, tmp_path, monkeypatch):
 
     assert response.status_code == 200
     assert response.data == b"<html>hi</html>"
+
+
+def test_download_route_404s_for_malformed_stored_week_key(client, tmp_path, monkeypatch):
+    # The file name comes from the stored week key; one that isn't the
+    # "YYYY-Www" the app writes is refused rather than joined into a path.
+    _login_as_admin(client, tmp_path, monkeypatch)
+    send_id = insert_brief_send("../../secret", "2026-03-02T08:00:00Z", "a@b.com", "sent")
+    (tmp_path / "generated").mkdir(parents=True)
+    (tmp_path / "secret.html").write_text("<html>not a brief</html>")
+
+    response = client.get(f"/admin/reports/sends/{send_id}/download.html")
+
+    assert response.status_code == 404
+
+
+def test_brief_file_path_stays_inside_generated_dir(tmp_path, monkeypatch):
+    generated_dir = tmp_path / "generated" / "briefs"
+    monkeypatch.setattr(admin_routes_module, "GENERATED_DIR", generated_dir)
+
+    assert admin_routes_module._brief_file_path("2026-W10", "pdf") == (
+        generated_dir.resolve() / "2026-W10.pdf"
+    )
+    assert admin_routes_module._brief_file_path("2026-W10", "txt") is None
+    assert admin_routes_module._brief_file_path("2026-W10/../x", "html") is None
+    assert admin_routes_module._brief_file_path("2026-W1", "html") is None
