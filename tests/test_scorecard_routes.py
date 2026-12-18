@@ -97,6 +97,19 @@ def test_scorecard_adom_filter_sets_cookie_and_scopes_score(client, tmp_path, mo
     assert "adom_filter=Corp" in set_cookies
 
 
+def test_scorecard_unknown_adom_clears_cookie_instead_of_storing_it(client, tmp_path, monkeypatch):
+    _login(client)
+    _allow_dashboard_tab(monkeypatch, tmp_path)
+    client.set_cookie("adom_filter", "Corp")
+
+    response = client.get("/?adom=NoSuchADOM")
+
+    assert response.status_code == 200
+    cookie = next(c for c in response.headers.getlist("Set-Cookie") if c.startswith("adom_filter="))
+    assert cookie.startswith("adom_filter=;")
+    assert "NoSuchADOM" not in cookie
+
+
 def test_scorecard_adom_filter_unknown_ignored(client, tmp_path, monkeypatch):
     _login(client)
     _allow_dashboard_tab(monkeypatch, tmp_path)

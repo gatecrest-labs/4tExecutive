@@ -41,6 +41,8 @@ baseline (`yesterday`/`7d`/`30d`/`quarter_start`) and charted over a
 `sparkline` window (`30d`/`90d`/`1y`) — both selected by cookie, replacing
 the old single `range` cookie for that purpose (`?range=` still works and,
 when its value is itself a valid sparkline window, also sets `sparkline`).
+Filter cookies only ever store a value the app recognises; an unknown
+`?domain=`, `?source=` or `?adom=` clears the stored filter.
 No dashboard template renders these fields yet — they're the data layer a
 future scorecard/trend-board UI reads from.
 
