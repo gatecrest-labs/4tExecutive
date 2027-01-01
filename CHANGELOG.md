@@ -12,6 +12,7 @@ git log.
 - **Dependency updates (2026-12-31):** APScheduler 3.11.4, cryptography 51.0.1 (fixes two Fernet regressions from 51.0.0) and ruff 0.17.8 from Dependabot, with `uv.lock` refreshed. No code changes; lint and tests pass.
 
 ### Added
+- **Helm chart (2027-01-01):** `charts/4texecutive/` deploys 4tExecutive with one `helm install`, using the same objects, names and settings as the GKE Terraform in gatecrest-labs/terraform-scripts (deploy with one or the other). Secrets stay in a Kubernetes Secret you create, the data disk is kept on `helm uninstall`, and the ingress is off by default (use `kubectl port-forward`). A new CI workflow, `helm.yml`, lints and renders the chart.
 - **chkHealth and f5Health sources:** the board now polls two more source
   systems through their `GET /external/api/executive/summary` feeds.
   `chkhealth` (Check Point) adds seven widgets: gateway SIC trust, gateway
