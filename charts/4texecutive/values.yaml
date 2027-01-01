@@ -1,0 +1,116 @@
+# Default settings for the 4tExecutive chart. Override them with --set or your own -f values file.
+# Secrets never go in here: the pod reads them from a Kubernetes Secret you create (see secret).
+
+# The image scripts/build-push.sh (in gatecrest-labs/terraform-scripts) built and pushed.
+image:
+  repository: ""  # e.g. us-central1-docker.pkg.dev/my-project/gatecrest/4texecutive
+  tag: ""  # the commit tag build-push.sh printed
+  digest: ""  # use instead of tag to pin an exact image (sha256:...)
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Object names default to "4texecutive", the same names the Terraform in terraform-scripts uses, so the
+# secret scripts there work unchanged. Deploy an app with Terraform or with this chart, not both.
+nameOverride: ""
+
+
+port: 8200
+runAsUid: 1000
+probe:
+  type: http  # http or tcp
+  path: /login
+
+command: ["gunicorn", "--bind", "0.0.0.0:8200", "--workers", "1", "--worker-tmp-dir", "/dev/shm",
+  "--access-logfile", "-", "wsgi:app"]
+
+# Other processes in the same pod. They share the image, settings and disk.
+extraContainers: {}
+
+# Non-secret settings. A value of null leaves a setting out.
+env:
+  COOKIE_SECURE: "true"
+  # With configFiles.caCertificate set, also set REQUESTS_CA_BUNDLE: /app/ca.pem
+requiredEnv: []
+
+# The pod reads these from an existing Secret (default name "4texecutive-secrets"). The chart
+# never holds their values; keys is only used to print the command that creates the secret.
+secret:
+  enabled: true
+  name: ""
+  keys: [SECRET_KEY]
+
+# Starting content for files the app writes, kept on the data disk. None needed.
+fileMounts: {}
+
+# Read-only settings files. An entry with no content is left out. The data disk covers the
+# image's config/examples, so the starter files are supplied here; the app copies each to the
+# disk the first time only.
+configFiles:
+  usersExample: {path: /app/config/examples/users.example.json, content: '{"users":[]}'}
+  sourcesExample: {path: /app/config/examples/sources.example.json, content: '{"sources":[]}'}
+  appSettingsExample: {path: /app/config/examples/app_settings.example.json, content: "{}"}
+  groupsExample:
+    path: /app/config/examples/groups.example.json
+    content: '{"administrators":{"allowed_tabs":["dashboard","admin"],"members":["admin"]},"executives":{"allowed_tabs":["dashboard"],"members":["admin"]}}'
+  caCertificate: {path: /app/ca.pem, content: ""}
+
+# Files that hold secrets, read by key from an existing Secret (default "4texecutive-files").
+secretFiles: {}
+secretFilesSecretName: ""
+
+# Files and folders the app writes beside its code, linked onto the data disk at start.
+linkedFiles: [/app/metrics.db]
+linkedDirs: [/app/generated]
+
+# The data disk. Everything the app writes lives here.
+persistence:
+  mountPath: /app/config
+  size: 10Gi
+  # Empty uses the cluster's default class. On the terraform-scripts platform use gatecrest-retain,
+  # which keeps the disk if the claim is ever deleted.
+  storageClass: ""
+  volumeName: ""  # a retained volume to reattach, e.g. one Terraform created before
+  existingClaim: ""  # use a claim you made yourself instead of creating one
+  keepOnUninstall: true  # "helm uninstall" leaves the claim and disk (and their cost) in place
+
+# GKE Autopilot needs the ephemeral-storage request and limit to match.
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+    ephemeral-storage: 1Gi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+    ephemeral-storage: 1Gi
+
+# The images are built for amd64. GKE Autopilot adds this itself if it is missing.
+tolerations:
+  - key: kubernetes.io/arch
+    operator: Equal
+    value: amd64
+    effect: NoSchedule
+nodeSelector: {}
+hostAliases: []
+# For the dashboard to reach the other apps by their https host names inside the cluster, point
+# those names at the Traefik service's cluster IP, e.g.
+#   hostAliases: [{ip: 10.1.2.3, hostnames: [chkhealth.lab.example, 4tlog.lab.example]}]
+podAnnotations: {}
+
+# Off by default: reach the app with kubectl port-forward (see the install notes). On the
+# terraform-scripts platform, turn it on with a host name that resolves to the internal entry point.
+ingress:
+  enabled: false
+  className: traefik
+  host: ""
+  tlsSecretName: ""  # leave empty to use Traefik's default certificate
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+# Inbound only, from the ingress controller's namespace and any namespaces listed here. The app
+# can still reach the systems it monitors.
+networkPolicy:
+  enabled: true
+  ingressNamespace: traefik
+  allowedClientNamespaces: []

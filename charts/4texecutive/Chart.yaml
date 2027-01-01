@@ -1,0 +1,12 @@
+apiVersion: v2
+name: 4texecutive
+description: "4tExecutive: executive security dashboard across the Gatecrest apps"
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/gatecrest-labs/4tExecutive
+sources:
+  - https://github.com/gatecrest-labs/4tExecutive
+keywords: [dashboard, security, executive]
+maintainers:
+  - name: Gatecrest Labs

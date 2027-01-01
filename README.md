@@ -230,6 +230,20 @@ permissions.
 
 See [CHANGELOG.md](CHANGELOG.md).
 
+## Deploy to Kubernetes (Helm)
+
+[`charts/4texecutive/`](charts/4texecutive/) deploys 4tExecutive to GKE, or any Kubernetes cluster, in one command:
+
+```bash
+helm install 4texecutive charts/4texecutive --namespace 4texecutive --create-namespace \
+  --set image.repository=<registry>/4texecutive --set image.tag=<tag>
+```
+
+It creates the same objects as the GKE Terraform in
+[gatecrest-labs/terraform-scripts](https://github.com/gatecrest-labs/terraform-scripts), so deploy
+with one or the other. Secrets stay out of the chart: you create a Kubernetes Secret and Helm's
+notes print the command. The chart's [README](charts/4texecutive/README.md) lists the settings.
+
 ## Development
 
 ```bash
