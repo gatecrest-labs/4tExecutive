@@ -8,6 +8,9 @@ git log.
 
 ## [Unreleased]
 
+### Changed
+- **Dependency updates (2026-12-31):** APScheduler 3.11.4, cryptography 51.0.1 (fixes two Fernet regressions from 51.0.0) and ruff 0.17.8 from Dependabot, with `uv.lock` refreshed. No code changes; lint and tests pass.
+
 ### Added
 - **chkHealth and f5Health sources:** the board now polls two more source
   systems through their `GET /external/api/executive/summary` feeds.
